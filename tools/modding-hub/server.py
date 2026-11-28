@@ -15,6 +15,40 @@ from helper_dashboard import HelperDashboard
 import background_metadata as backgrounds
 
 HERE=Path(__file__).resolve().parent
+TRAIT_SEED_VALUES={
+ 'jo9_combat_trait':(0,1,2,3),
+ 'jo9_learning_trait':(-1,0,1),
+ 'jo9_focus':(-1,0,1),
+ 'jo9_grudge':(-1,0,1),
+ 'jo9_constitution':(-1,0,1),
+ 'jo9_attention':(0,1),
+ 'jo9_ambition':(0,1),
+ 'jo9_deep_trust':(0,1),
+ 'jo9_sando':(0,1),
+ **{f'jo9_test_trait_{n}':(0,1) for n in range(1,6)},
+}
+TRAIT_SEEDS=tuple(TRAIT_SEED_VALUES)
+WORK_TRAIT_OPTIONS=(
+ ('jo9_deep_trust','깊은 신뢰','성격과 기질'),
+ ('jo9_sando','산도','전투'),
+ *((f'jo9_test_trait_{n}',f'테스트{n}','테스트') for n in range(1,6)),
+)
+SETTING_SEEDS=('jo9_meiki_latent',)
+
+def studio_traits(path):
+ data=json.loads(path.read_text('utf-8'))
+ rows=data['rows']
+ for key,name,category in WORK_TRAIT_OPTIONS:
+  trait_id=f'{key} = 1'
+  binding={'key':key,'op':'=','threshold':1,'setValue':1}
+  existing=next((row for row in rows if row.get('name')==name or row.get('id')==trait_id
+                 or (row.get('binding') or {}).get('key')==key),None)
+  if existing is None:
+   rows.append({'id':trait_id,'name':name,'category':category,'binding':binding})
+  elif (existing.get('binding') or {}).get('setValue') is None:
+   existing['binding']=binding
+ return data
+
 def build_id():
  h=hashlib.sha256()
  for name in ['server.py','helper_dashboard.py','helper_dashboard_html.py','helper-dashboard.css','data/slave-status-formulas.html','image_tool_runtime.py','Start-Image-Tool.ps1','tool-runtime.mjs','registry.py','integration.mjs','integration.css','app_launcher.py','embedded-tools.css','workspace.html','workspace-app.mjs','workspace-router.mjs','workspace-menu.json','overrides/workbench.mjs','overrides/trait-editor.mjs','overrides/studio-save.mjs','overrides/studio-db.mjs','overrides/studio-ai.mjs','overrides/studio-look.mjs','overrides/studio-look-geometry.mjs','master_editor.py','master_initials.py','general_dialogue.py','overrides/past-history.mjs','overrides/sim-data.mjs','overrides/coef-view.mjs','overrides/sim-view.mjs','overrides/pillow-talk.mjs','overrides/speech-reform.mjs','data/sex-talk-questionnaire.json','overrides/character-view.mjs','overrides/general-dialogue.mjs','overrides/studio-view.mjs','overrides/studio-role.mjs','game_presentation.py','overrides/game-presentation.mjs','overrides/initial-preview.mjs','runtime_initials.py','runtime-initials.cjs','acquisition-routes-runtime.json','overrides/runtime-initials.mjs','appearance_sharing.py','appearance-sharing.cjs','spawn_warning.py','spawn-policy-registry.json','overrides/spawn-notice.mjs','background_metadata.py','data/background-classifications.json','overrides/background-metadata.mjs','vendor/qsp/wasm-engine.cjs','vendor/qsp/qsp-engine.wasm']:
@@ -37,6 +71,9 @@ def create_server(studio_root,repo,urls_file,port=0):
  studio_root=Path(studio_root).resolve();repo=Path(repo).resolve()
  sys.path.insert(0,str(studio_root));base=importlib.import_module('studio_server')
  base.SEED_KEYS.update(backgrounds.SEED_SUFFIXES)
+ base.SEED_KEYS.update(TRAIT_SEEDS)
+ base.SEED_KEYS.add('jo9_focus_preferred')
+ base.SEED_KEYS.update(SETTING_SEEDS)
  cached=[];catalog_lock=threading.Lock()
  def catalog(refresh=False):
   nonlocal cached
@@ -67,7 +104,17 @@ def create_server(studio_root,repo,urls_file,port=0):
   ch=store().read(sid);ch['choices']=base.choices();return ch
  def save_slave(sid,body):
   editor=store();editor._check_revision('slave',sid,body.get('revision'))
-  body=backgrounds.prepare_fields(editor.slave(sid)[1],body)
+  current_data=editor.slave(sid)[1]
+  for key,value in (body.get('set') or {}).items():
+   allowed=TRAIT_SEED_VALUES.get(key.removeprefix('seed_')) if key.startswith('seed_') else None
+   if allowed and (type(value) is not int or value not in allowed):
+    raise ValueError(f'{key}에 허용되는 정수는 {", ".join(map(str,allowed))}입니다.')
+  if 'seed_jo9_meiki_latent' in (body.get('set') or {}):
+   mode=body['set']['seed_jo9_meiki_latent']
+   retains_legacy=mode==1 and current_data.get('seed_jo9_meiki_latent')==1
+   if type(mode) is not int or (mode not in (0,2) and not retains_legacy):
+    raise ValueError('명기 설정값을 확인해 주세요.')
+  body=backgrounds.prepare_fields(current_data,body)
   pending=base.save_fields(sid,{**body,'dryRun':True});profile=editor.slave_profile(sid)
   before=profile.get('master',editor.master_from_slave(base.read_character(sid)['data'],profile))
   master=body.get('master');changes=list(pending['changes'])
@@ -114,9 +161,12 @@ def create_server(studio_root,repo,urls_file,port=0):
     formula['excludedAges']=[]
     formula.setdefault('ageFactor',{}).setdefault('1',100)
     return self.send_json(200,formula)
+   if native=='data/traits.json':
+    return self.send_json(200,studio_traits(base.DIST/'data/traits.json'))
    if native=='data/game-seed-keys.json':
     seeds=json.loads((base.DIST/'data/game-seed-keys.json').read_text('utf-8'))
-    seeds['keys']=list(dict.fromkeys(seeds['keys']+list(backgrounds.SEED_SUFFIXES)))
+    seeds['keys']=list(dict.fromkeys((*seeds['keys'],*backgrounds.SEED_SUFFIXES,*TRAIT_SEEDS,*SETTING_SEEDS)))
+    seeds['settingKeys']=list(SETTING_SEEDS)
     return self.send_json(200,seeds)
    if native=='data/sex-talk-questionnaire.json':
     return self.blob((HERE/'data/sex-talk-questionnaire.json').read_bytes(),'application/json; charset=utf-8')

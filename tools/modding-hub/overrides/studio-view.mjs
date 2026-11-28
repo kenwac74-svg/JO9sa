@@ -41,7 +41,7 @@ export async function createStudioView(api, options = {}) {
  // 세계 → 출신 → 직업 연결(시뮬레이터와 같은 연결표)으로 위에서 아래로 고른다
  const SD = await loadSimData();
  await loadGamePresentation();
- const seedKeys = SEEDS.keys;
+ const seedKeys = SEEDS.keys.filter(key => !SEEDS.settingKeys?.includes(key));
  // 게임 JSON(seed_)로 정할 수 있는 특성: 묶인 키가 게임이 읽는 seed 키인 것만
  const traitRows = editorTraitRows(TRAITS.rows).filter(t => t.binding && seedKeys.includes(t.binding.key) && t.binding.setValue !== undefined);
  const traitKeys = new Set(traitRows.map(t => t.binding.key));
@@ -330,12 +330,26 @@ export async function createStudioView(api, options = {}) {
  function setting() {
   return `<div class="st-tabs">${[['slave','노예용 설정'],['master','마스터용 설정']].map(([k,l])=>`<button data-role-background="${k}" class="${st.bgMode===k?'on':''}">${l}</button>`).join('')}</div>${st.bgMode==='master' ? masterSettings(masterData(),role) : (isMaster ? '<p class="fine-print">마스터의 노예 전환용 설정입니다. 게임의 마스터 시작 능력치와 별도로 보관합니다.</p>' : '') + slaveSetting()}`;
  }
+ function meikiSetting() {
+  const key = 'seed_jo9_meiki_latent';
+  const value = val(key);
+  const hintId = id + '-meiki-hint';
+  const legacyOption = data()[key] === 1
+   ? '<option value="1"' + (value === 1 ? ' selected' : '') + '>고유 설정(기존)</option>'
+   : '';
+  return `<label>명기<select data-st-set="${key}" data-type="int" aria-describedby="${hintId}">
+   <option value="" ${value !== 1 && value !== 2 ? 'selected' : ''}>기본 규칙</option>
+   ${legacyOption}
+   <option value="2" ${value === 2 ? 'selected' : ''}>발견 확정</option>
+  </select><small class="fine-print" id="${hintId}">처녀는 비처녀가 되는 순간, 이미 비처녀라면 첫 질 관련 행동을 마칠 때 100% 발견</small></label>`;
+ }
  function slaveSetting() {
   const d = data();
   return `<div class="cv-form"><label>이름<input data-st-set="seed_name" data-type="str" value="${e(val('seed_name') ?? '')}" maxlength="40"></label>
     <label>나이 분류<select data-st-set="seed_age" data-type="int">${Object.entries(AGE).map(([k, l]) => `<option value="${k}" ${String(val('seed_age')) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label>기본 심리<select data-st-set="seed_psy_basic" data-type="str"><option value="">(무작위)</option>${Object.entries(PSY).map(([k, l]) => `<option value="${k}" ${val('seed_psy_basic') === k ? 'selected' : ''}>${l} (${k})</option>`).join('')}</select></label>
-    <label>처녀 여부<select data-st-set="seed_virginity" data-type="int"><option value="">(무작위)</option><option value="0" ${val('seed_virginity') === 0 ? 'selected' : ''}>처녀(0)</option><option value="2" ${val('seed_virginity') === 2 ? 'selected' : ''}>비처녀(2)</option></select></label></div>
+    <label>처녀 여부<select data-st-set="seed_virginity" data-type="int"><option value="">(무작위)</option><option value="0" ${val('seed_virginity') === 0 ? 'selected' : ''}>처녀(0)</option><option value="2" ${val('seed_virginity') === 2 ? 'selected' : ''}>비처녀(2)</option></select></label>
+    ${isMaster ? '' : meikiSetting()}</div>
    ${bgPicker()}
    ${st.ch.storyFields.map(([k, f]) => `<section class="st-story"><div class="section-label">배경 이야기 · ${STORY_LABEL[k]} <small class="source-line">${f}</small>${k in st.edits.story ? ' <span class="badge">수정됨</span>' : ''}</div><textarea data-st-story="${k}" rows="5" maxlength="6000">${e(storyText(k))}</textarea></section>`).join('')}
    <p class="fine-print">줄바꿈은 게임에서 줄바꿈(&lt;br&gt;)이 됩니다. 칸을 비우면 게임이 배경을 무작위로 정합니다. ${d.scene_tag ? '장면 태그 ' + e(d.scene_tag) : ''}</p>`;
@@ -611,7 +625,11 @@ export async function createStudioView(api, options = {}) {
   if (t.dataset.stTab) { st.tab = t.dataset.stTab; return render(); }
   if (t.dataset.stUnset) { unsetVal(t.dataset.stUnset); return render(); }
   if (t.dataset.stAdd) { setVal(t.dataset.stAdd, 0); return render(); }
-  if (t.dataset.stTraitOff) { unsetVal('seed_' + t.dataset.stTraitOff); return render(); }
+  if (t.dataset.stTraitOff) {
+    unsetVal('seed_' + t.dataset.stTraitOff);
+    if (t.dataset.stTraitOff === 'jo9_focus') unsetVal('seed_jo9_focus_preferred');
+    return render();
+   }
   if (t.dataset.tbStep) { const id = t.dataset.tbStep, pool = questionPool(id); if(!pool.length)return;const i = pool.indexOf(st.book.refs?.[id]?.key); return setRef(id, pool[(i + Number(t.dataset.d) + pool.length) % pool.length]); }
   if (t.dataset.tbUseRef) {
    const id=t.dataset.tbUseRef, text=REFS.rows[st.book.refs?.[id]?.key]?.t;
@@ -670,7 +688,9 @@ export async function createStudioView(api, options = {}) {
   if (act === 'trait-add') {
    const name = root.querySelector('[data-st="trait"]').value.trim(), tr = findTraitByName(traitRows,name);
    if (!tr) return api.toast('그런 특성이 없거나 게임 JSON으로 정할 수 없는 특성입니다: ' + name);
-   setVal('seed_' + tr.binding.key, tr.binding.setValue); return render();
+   setVal('seed_' + tr.binding.key, tr.binding.setValue);
+    if (tr.binding.key === 'jo9_focus') setVal('seed_jo9_focus_preferred', 1);
+    return render();
   }
   if (act === 'key-add') {
    const key = root.querySelector('[data-st="addkey"]').value.trim();

@@ -1,0 +1,79 @@
+{
+  "id": "2026-11-29_editor_latent_meiki",
+  "description": "편집기 잠재 명기 확정 옵션의 초기화와 1회 발견",
+  "target": "game\\jack.qsp",
+  "before_sha256": "275A7E2F2DEE79E38066E11428B65F936952C305BF7A4E85A6B31CE19D5BB3D7",
+  "after_sha256": "62E7EE4A9A33364D1FD46FC1CDE802610B43155349B1F7C1B215BAD563EA5C56",
+  "edits": [
+    {
+      "location": "get_stock_seed",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'stock', seed_jo9_slave_nature[stock_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'stock', seed_jo9_slave_nature[stock_type]\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif seed_jo9_meiki_latent[stock_type]=2: stock['jo9_meiki_latent']=2\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "get_demo_slave",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif seed_jo9_meiki_latent[slave_type]=2: slave['jo9_meiki_latent']=2\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "get_special_slave",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif seed_jo9_meiki_latent[slave_type]=2: slave['jo9_meiki_latent']=2\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "get_special_assistant_quest",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'assistant', seed_jo9_slave_nature[assistant_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'assistant', seed_jo9_slave_nature[assistant_type]\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif seed_jo9_meiki_latent[assistant_type]=2: assistant['jo9_meiki_latent']=2\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "jo9_meiki_state",
+      "field": "body",
+      "old": "! JO9 MOD END DOHNA_LATENT_MEIKI_DISCOVERY_20261112",
+      "new": "! JO9 MOD END DOHNA_LATENT_MEIKI_DISCOVERY_20261112\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\n! Latent 2 is an explicit editor setting. Mode 3 follows a resolved action.\r\nlocal $jo9_meiki_role=$args[0]\r\nif instr('|slave|assistant|room1|room2|room3|room4|','|'+$jo9_meiki_role+'|')>0:\r\n if dyneval('result='+$jo9_meiki_role+\"['jo9_meiki_latent']\")=2:\r\n  dynamic $replace({\r\n   if j9pending['jo9_meiki_known']=1 or j9pending['virginity']=4:\r\n    j9pending['jo9_meiki_latent']=0\r\n   elseif j9pending_state>0 and j9pending['virginity']>=2 and (args[0]=3 or (j9pending['jo9_meiki_initialized']>0 and j9pending['jo9_meiki_prev']<2)):\r\n    j9pending['jo9_meiki_known']=1\r\n    j9pending['jo9_meiki_checked']=1\r\n    j9pending['jo9_meiki_latent']=0\r\n    jo9_meiki_found=1\r\n    $jo9_meiki_found_name=$j9pending_name\r\n   end\r\n  },'j9pending',$jo9_meiki_role),args[1]\r\n end\r\nend\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "sex_interaction_result",
+      "field": "body",
+      "old": "gs 'sex_addup'",
+      "new": "gs 'sex_addup'\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif $interaction_type='penetration' and (sex_interaction=11 or sex_interaction=12):\r\n local $jo9_meiki_partner=$iif($sex['partner']='','slave','assistant')\r\n if dyneval('result='+$jo9_meiki_partner+\"['jo9_meiki_latent']\")=2: gs 'jo9_meiki_state',$jo9_meiki_partner,3\r\nend\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "#dynamic",
+      "field": "body",
+      "old": "\t\tif dynslave['sub_vaginal'] < 1: dynslave['sub_vaginal'] = 1",
+      "new": "\t\t! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\n\t\tif dynslave['jo9_meiki_latent']=2 and $curloc='interaction_result': gs 'jo9_meiki_state','dynslave',3\r\n\t\t! JO9 MOD END EDITOR_LATENT_MEIKI_20261129\r\n\t\tif dynslave['sub_vaginal'] < 1: dynslave['sub_vaginal'] = 1",
+      "count": 1
+    },
+    {
+      "location": "#dynamic",
+      "field": "body",
+      "old": "if $args[0] = 'jo9_fp_breach_reload': jump 'jo9_fp_breach_skill_rise'",
+      "new": "if $args[0] = 'jo9_fp_breach_reload': jump 'jo9_fp_breach_skill_rise'\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif $args[0]='jo9_meiki_editor_reload': jump 'jo9_fp_breach_penetrated'\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    },
+    {
+      "location": "#dynamic",
+      "field": "body",
+      "old": "if $args[0] = 'jo9_fp_breach_reload': exit",
+      "new": "if $args[0] = 'jo9_fp_breach_reload' or $args[0]='jo9_meiki_editor_reload': exit",
+      "count": 1
+    },
+    {
+      "location": "$ongload",
+      "field": "body",
+      "old": "! JO9 MOD END FELICITY_BREACH_CACHE_20261127_LOAD",
+      "new": "! JO9 MOD END FELICITY_BREACH_CACHE_20261127_LOAD\r\n! JO9 MOD START EDITOR_LATENT_MEIKI_20261129\r\nif instr($vaginally_penetrated,'EDITOR_LATENT_MEIKI_20261129')=0: gs '#dynamic','jo9_meiki_editor_reload'\r\n! JO9 MOD END EDITOR_LATENT_MEIKI_20261129",
+      "count": 1
+    }
+  ]
+}

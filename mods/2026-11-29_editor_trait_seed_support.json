@@ -1,0 +1,52 @@
+{
+  "id": "2026-11-29_editor_trait_seed_support",
+  "description": "통합 캐릭터 편집기 누락 특성 20개의 초기값을 영입 시 적용",
+  "target": "game\\jack.qsp",
+  "before_sha256": "62E7EE4A9A33364D1FD46FC1CDE802610B43155349B1F7C1B215BAD563EA5C56",
+  "after_sha256": "6C98EF8650FD715598AD5928A72071ACFEABCD932BD7120DD040B82F062EA389",
+  "edits": [
+    {
+      "location": "generate_stock",
+      "field": "body",
+      "old": "gs '$stock_traits'",
+      "new": "! JO9 MOD START EDITOR_TRAIT_SEED_SUPPORT_20261129\r\nif creating_clone=0: gs 'jo9_editor_trait_seed','stock',stock_type\r\n! JO9 MOD END EDITOR_TRAIT_SEED_SUPPORT_20261129\r\ngs '$stock_traits'",
+      "count": 1
+    },
+    {
+      "location": "get_demo_slave",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]\r\n! JO9 MOD START EDITOR_TRAIT_SEED_SUPPORT_20261129\r\ngs 'jo9_editor_trait_seed','slave',slave_type\r\n! JO9 MOD END EDITOR_TRAIT_SEED_SUPPORT_20261129",
+      "count": 1
+    },
+    {
+      "location": "get_special_slave",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'slave', seed_jo9_slave_nature[slave_type]\r\n! JO9 MOD START EDITOR_TRAIT_SEED_SUPPORT_20261129\r\ngs 'jo9_editor_trait_seed','slave',slave_type\r\n! JO9 MOD END EDITOR_TRAIT_SEED_SUPPORT_20261129",
+      "count": 1
+    },
+    {
+      "location": "get_special_assistant_quest",
+      "field": "body",
+      "old": "gs 'jo9_seed_slave_nature', 'set', 'assistant', seed_jo9_slave_nature[assistant_type]",
+      "new": "gs 'jo9_seed_slave_nature', 'set', 'assistant', seed_jo9_slave_nature[assistant_type]\r\n! JO9 MOD START EDITOR_TRAIT_SEED_SUPPORT_20261129\r\ngs 'jo9_editor_trait_seed','assistant',assistant_type\r\n! JO9 MOD END EDITOR_TRAIT_SEED_SUPPORT_20261129",
+      "count": 1
+    },
+    {
+      "location": "stock_to_slave_nogt",
+      "field": "body",
+      "old": "\tstock_rate['moral'] = -10",
+      "new": "\tstock_rate['moral'] = -10\r\n\t! JO9 MOD START EDITOR_TRAIT_SEED_SUPPORT_20261129\r\n\t! Apply the fixed benefit to the same baseline used by this recruitment route.\r\n\tif stock['jo9_deep_trust']=1 and seed_jo9_deep_trust[stock_type]=1:\r\n\t stock['jo9_deep_trust']=0\r\n\t gs 'jo9_deep_trust','grant','stock'\r\n\tend\r\n\t! JO9 MOD END EDITOR_TRAIT_SEED_SUPPORT_20261129",
+      "count": 1
+    }
+  ],
+  "add_locations": [
+    {
+      "name": "jo9_editor_trait_seed",
+      "desc": "",
+      "body": "! JO9 MOD START EDITOR_TRAIT_SEED_SUPPORT_20261129\r\n! ARGS: new actor role and template ID. Apply after built-in generation.\r\nlocal $seed_role=$args[0]\r\nlocal seed_id=args[1]\r\nif instr('|stock|slave|assistant|','|'+$seed_role+'|')=0 or seed_id<=0: exit\r\nif seed_jo9_combat_trait[seed_id]=0 and seed_jo9_learning_trait[seed_id]=0 and seed_jo9_focus[seed_id]=0 and seed_jo9_grudge[seed_id]=0 and seed_jo9_constitution[seed_id]=0 and seed_jo9_attention[seed_id]=0 and seed_jo9_ambition[seed_id]=0 and seed_jo9_deep_trust[seed_id]=0 and seed_jo9_sando[seed_id]=0 and seed_jo9_test_trait_1[seed_id]=0 and seed_jo9_test_trait_2[seed_id]=0 and seed_jo9_test_trait_3[seed_id]=0 and seed_jo9_test_trait_4[seed_id]=0 and seed_jo9_test_trait_5[seed_id]=0: exit\r\ndynamic $replace({\r\n local seed_template=args[0]\r\n if seed_jo9_combat_trait[seed_template]>=1 and seed_jo9_combat_trait[seed_template]<=3:\r\n  if (j9seedactor_type=2624 or j9seedactor_type=3040) and j9seedactor['jo9_erza_chun_preset_rev']<1: gs 'jo9_traits_value','refresh',$args[1]\r\n  j9seedactor['jo9_combat_trait']=seed_jo9_combat_trait[seed_template]\r\n end\r\n if seed_jo9_learning_trait[seed_template]=1 or seed_jo9_learning_trait[seed_template]=-1:\r\n  j9seedactor['jo9_learning_trait']=seed_jo9_learning_trait[seed_template]\r\n  j9seedactor['intellect']=iif(j9seedactor['jo9_learning_trait']=1,5,0)\r\n  j9seedactor_rate['intellect']=0\r\n  if $args[1]='stock': j9seedactor['neg_slave']=1+j9seedactor['pride']+j9seedactor['temper']+j9seedactor['ego']+j9seedactor['intellect']-j9seedactor['rational']-j9seedactor['custom']\r\n end\r\n if seed_jo9_focus[seed_template]=1 or seed_jo9_focus[seed_template]=-1:\r\n  j9seedactor['jo9_focus']=seed_jo9_focus[seed_template]\r\n  j9seedactor['jo9_focus_known']=seed_jo9_focus_known[seed_template]\r\n  if seed_jo9_focus_preferred[seed_template]=1 or (seed_jo9_work_ethic[seed_template]=0 and seed_passion_comfort[seed_template]=0):\r\n   j9seedactor['jo9_work_ethic']=0 & j9seedactor['jo9_work_ethic_known']=0\r\n   j9seedactor['passion_comfort']=0 & j9seedactor['passion_comfort_revealed']=0\r\n  end\r\n  gs 'jo9_traits','activity_repair',$args[1]\r\n end\r\n if seed_jo9_grudge[seed_template]=1 or seed_jo9_grudge[seed_template]=-1:\r\n  j9seedactor['jo9_grudge']=seed_jo9_grudge[seed_template]\r\n  j9seedactor['jo9_grudge_known']=seed_jo9_grudge_known[seed_template]\r\n end\r\n if seed_jo9_constitution[seed_template]=1 or seed_jo9_constitution[seed_template]=-1: j9seedactor['jo9_constitution']=seed_jo9_constitution[seed_template]\r\n if seed_jo9_attention[seed_template]=1:\r\n  j9seedactor['jo9_attention']=1\r\n  j9seedactor['jo9_attention_known']=seed_jo9_attention_known[seed_template]\r\n  gs 'jo9_traits','attention_repair',$args[1]\r\n end\r\n if seed_jo9_ambition[seed_template]=1:\r\n  j9seedactor['jo9_ambition']=1\r\n  j9seedactor['jo9_ambition_known']=seed_jo9_ambition_known[seed_template]\r\n  gs 'jo9_traits_personality','gradecheck',$args[1]\r\n end\r\n if seed_jo9_sando[seed_template]=1: j9seedactor['jo9_sando']=1\r\n if seed_jo9_test_trait_1[seed_template]=1: j9seedactor['jo9_test_trait_1']=1\r\n if seed_jo9_test_trait_2[seed_template]=1: j9seedactor['jo9_test_trait_2']=1\r\n if seed_jo9_test_trait_3[seed_template]=1: j9seedactor['jo9_test_trait_3']=1\r\n if seed_jo9_test_trait_4[seed_template]=1: j9seedactor['jo9_test_trait_4']=1\r\n if seed_jo9_test_trait_5[seed_template]=1: j9seedactor['jo9_test_trait_5']=1\r\n if seed_jo9_deep_trust[seed_template]=1: gs 'jo9_deep_trust','grant',$args[1]\r\n},'j9seedactor',$seed_role),seed_id,$seed_role\r\n! JO9 MOD END EDITOR_TRAIT_SEED_SUPPORT_20261129",
+      "actions": []
+    }
+  ]
+}
