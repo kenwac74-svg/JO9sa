@@ -1,0 +1,171 @@
+{
+  "id": "2026-12-01_unique_recruitment",
+  "description": "프리렌·젠제 영입과 아마란스 계약",
+  "target": "game\\jack.qsp",
+  "before_sha256": "BADF974A634829E54CB58C97BE3F7734DDEAF3B4243EED1DB39DF28C9FF1AD31",
+  "after_sha256": "725B9611CE3DDFFC44ED0F87FDC7568E3AA8A0C345445E108E49F9DF50CE75CF",
+  "add_locations": [
+    {
+      "name": "jo9_unique_recruitment",
+      "desc": "",
+      "body": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nlocal $jo9_rc_action = $args[0]\r\nif $jo9_rc_action = 'knight_mercy':\r\n result = jo9_fate['mode'] = 1 and $place = 'edge_patrol' and $fight_return = 'city_menu_form' and количество_врагов = 3 and $враг[1] = 'паладин' and $враг[2] = 'пехотинец' and $враг[3] = 'пехотинец' and jo9_fate_enemy[1] > 0\r\n exit\r\nend\r\n\r\nif $jo9_rc_action = 'knight_spared':\r\n if func('jo9_unique_recruitment', 'knight_mercy') and event_met['friren'] = 0 and city_random_event[9] = 0 and jo9_recruit['receipt'] = 0:\r\n  if rand(1,4) = 1: jo9_recruit['receipt'] = 1 & jo9_fate['receipt'] = 1\r\n end\r\n exit\r\nend\r\n\r\nif $jo9_rc_action = 'safari_spared':\r\n if event_met['sense'] = 0 and city_random_event[12] = 0 and jo9_recruit['sense_day'] = 0: jo9_recruit['sense_day'] = day + 3\r\n exit\r\nend\r\n\r\nif $jo9_rc_action = 'group_paid':\r\n jo9_recruit['alina_visits'] += 1\r\n exit\r\nend\r\n\r\nif $jo9_rc_action = 'ready':\r\n result = 0\r\n if snk_room_target > 0: exit\r\n if $args[1] = 'friren': result = jo9_recruit['receipt'] = 1 and event_met['friren'] = 0 and city_random_event[9] = 0\r\n if $args[1] = 'sense': result = jo9_recruit['sense_day'] > 0 and day >= jo9_recruit['sense_day'] and slave_state = CONST_INT['no_slave'] and event_met['sense'] = 0 and city_random_event[12] = 0\r\n if $args[1] = 'pair': result = jo9_recruit['alina_visits'] >= 3 and event_met['doagirls'] = 0 and city_random_event[3] = 0\r\n exit\r\nend\r\n\r\nif $jo9_rc_action = 'stock':\r\n result = 0\r\n local jo9_rc_id = args[1]\r\n if slave_state ! CONST_INT['no_slave'] or $seed_name[jo9_rc_id] = '': exit\r\n local jo9_rc_saved_stock = special_stock\r\n local jo9_rc_saved_clone = creating_clone\r\n local $jo9_rc_saved_age = $special_age\r\n dynamic $swap_slave_instances, 'stock', 'jo9_recruit_stock_hold'\r\n special_stock = jo9_rc_id\r\n creating_clone = 0\r\n $special_age = ''\r\n gs 'generate_stock'\r\n local jo9_rc_acquired = 0\r\n if stock_state = CONST_INT['slave_exist'] and stock_type = jo9_rc_id: jo9_rc_acquired = func('stock_to_slave_nogt')\r\n dynamic $swap_slave_instances, 'stock', 'jo9_recruit_stock_hold'\r\n dynamic $clear_slave_instance, 'jo9_recruit_stock_hold'\r\n special_stock = jo9_rc_saved_stock\r\n creating_clone = jo9_rc_saved_clone\r\n $special_age = $jo9_rc_saved_age\r\n result = jo9_rc_acquired = 1 and slave_state = CONST_INT['slave_exist'] and slave_type = jo9_rc_id\r\n if result:\r\n  slave['brand'] = 0\r\n  tattoo_brand = 0\r\n end\r\n exit\r\nend\r\n\r\nlocal $jo9_rc_offer = $args[1]\r\nif instr('|friren|sense|pair|', '|' + $jo9_rc_offer + '|') = 0: exit\r\nif $jo9_rc_action = 'later' or $jo9_rc_action = 'finish':\r\n killvar '$jo9_recruit_scene'\r\n if $jo9_rc_offer = 'sense': gt 'city_menu_form'\r\n gt 'shop_general'\r\nend\r\n\r\nlocal jo9_rc_price = 1000\r\nlocal jo9_rc_slots = slave_state = CONST_INT['no_slave'] and ($jo9_rc_offer ! 'pair' or assistant_state = CONST_INT['no_slave'])\r\nlocal jo9_rc_complete = 0\r\nif $jo9_rc_action = 'take':\r\n if $jo9_recruit_scene ! $jo9_rc_offer or $curloc ! 'interaction_screen_city': exit\r\n if func('jo9_unique_recruitment', 'ready', $jo9_rc_offer) ! 1: exit\r\n if jo9_rc_slots and ($jo9_rc_offer ! 'pair' or (sparks >= jo9_rc_price and $seed_name[2581] ! '')):\r\n  local jo9_rc_id = 2623\r\n  if $jo9_rc_offer = 'sense': jo9_rc_id = 2622\r\n  if $jo9_rc_offer = 'pair': jo9_rc_id = 2582\r\n  if func('jo9_unique_recruitment', 'stock', jo9_rc_id):\r\n   if $jo9_rc_offer = 'friren':\r\n    slave['mood'] = 0 & slave_rate['mood'] = 0\r\n    jo9_recruit['receipt'] = 0\r\n    event_met['friren'] = 1 & city_random_event[9] = 1\r\n   elseif $jo9_rc_offer = 'sense':\r\n    event_met['sense'] = 1 & city_random_event[12] = 1\r\n    jo9_recruit['sense_day'] = 0\r\n   else\r\n    assistant_type = 2581\r\n    gs 'get_special_assistant_quest'\r\n    assistant['moral'] = min(5, assistant['moral'] + 2) & assistant_rate['moral'] = 0\r\n    slave['pregnant'] = 1 & slave['fertility'] = 0 & slave['pregnant_revealed'] = 1\r\n    sparks -= jo9_rc_price\r\n    event_met['doagirls'] = 1 & city_random_event[3] = 1\r\n   end\r\n   if $jo9_rc_offer ! 'friren': slave['moral'] = min(5, slave['moral'] + 2) & slave_rate['moral'] = 0\r\n   gs '$newloc'\r\n   if $jo9_rc_offer = 'friren' and slave['mood'] ! 0:\r\n    slave_rate['mood'] -= slave['mood'] * 10\r\n    gs '$newloc'\r\n   end\r\n   gs '$slave_price'\r\n   jo9_rc_complete = 1\r\n  end\r\n end\r\nelseif $jo9_rc_action ! 'offer' or func('jo9_unique_recruitment', 'ready', $jo9_rc_offer) ! 1:\r\n exit\r\nend\r\n\r\nkillobj\r\nkillvar '$text'\r\nkillvar '$msg_txt'\r\nkillvar '$special_action'\r\nkillvar '$special_image'\r\nkillvar '$special_image_full'\r\nkillvar '$special_bg'\r\nkillvar '$play_sound'\r\nkillvar '$yes'\r\nkillvar '$no'\r\n$bg_path = ''\r\n$picture_type = ''\r\n$interaction_type = ''\r\nnot_safe = 0\r\nskip_to = 0\r\nsp_txt = 1\r\ntxt = 1\r\ntxt_count = 1\r\n$jo9_recruit_scene = $jo9_rc_offer\r\n$return_lock = 'shop_general'\r\nnpc = 1\r\nlocal $jo9_rc_accept\r\nif $jo9_rc_offer = 'friren':\r\n interaction_city = 62132\r\n $place = 'smugglers_den'\r\n $npc_id = 'bararaika'\r\n copyarr '$display_options', '$smuggler_options'\r\n $text[1] = '[발랄라이카]<br>무기명 인수증이군. 이 서류면 내가 맡아 둔 노예 하나를 받아갈 수 있어. 이름은 프리렌. 서류를 내게 주면 바로 넘겨주지.'\r\n $jo9_rc_accept = '인수증을 건네고 프리렌을 받는다'\r\n if jo9_rc_complete:\r\n  $text[1] = '발랄라이카가 인수증을 거두고 프리렌을 불러왔다. 프리렌은 잭을 한 번 바라보고 조용히 자리에서 일어났다.'\r\n  $special_image[1] = 'characters/Friren_white_long_title.png'\r\n end\r\nelseif $jo9_rc_offer = 'sense':\r\n interaction_city = 99701\r\n $return_lock = 'city_menu_form'\r\n npc = 0\r\n $npc_id = ''\r\n $special_image[1] = 'characters/Sense_brown_long_title.png'\r\n $text[1] = '집을 나서자 검은숲에서 풀어 준 여자가 길가에 서 있었다.<br>[젠제] 그때 풀어 주셔서 고맙습니다. 갈 곳을 찾아봤지만, 이대로라면 또 사냥감이 될 것 같았어요. 저를 노예로 받아 주시겠어요?'\r\n $jo9_rc_accept = '젠제를 받아들인다'\r\n if jo9_rc_complete: $text[1] = '[젠제]<br>받아 주셔서 감사합니다. 제가 할 수 있는 일부터 알려 주세요.'\r\nelse\r\n interaction_city = 1020291\r\n $place = 'erosalon'\r\n $npc_id = 'alina'\r\n copyarr '$display_options', '$erosalon_options'\r\n $text[1] = '[알리나]<br>자주 오시는 분이라 먼저 말씀드리는 건데요. 새 지점을 열려면 당장 쓸 돈이 좀 필요해요. 여기서 일하는 레이첼과 마리로즈를, 둘이서 1,000스파크에 데려가시겠어요? 노예 자리와 조수 자리를 둘 다 비우고 오세요.'\r\n $jo9_rc_accept = '1,000스파크를 주고 두 사람을 데려간다'\r\n if jo9_rc_complete: $text[1] = '알리나가 대금을 세고 인수 서류 두 장을 내밀었다. 레이첼과 마리로즈는 살롱에서 쓰던 짐을 챙겨 잭을 따라나섰다.'\r\nend\r\n\r\nlocal $jo9_rc_next\r\nif jo9_rc_complete:\r\n $jo9_rc_next = '<a href=\"EXEC: gt ''jo9_unique_recruitment'', ''finish'', ''' + $jo9_rc_offer + '''\"><font color=\"#228B22\">계속한다</font></a>'\r\nelse\r\n if jo9_rc_slots and ($jo9_rc_offer ! 'pair' or sparks >= jo9_rc_price):\r\n  $jo9_rc_next = '<a href=\"EXEC: gs ''jo9_unique_recruitment'', ''take'', ''' + $jo9_rc_offer + '''\"><font color=\"#228B22\">' + $jo9_rc_accept + '</font></a><br>'\r\n elseif $jo9_rc_offer = 'pair' and jo9_rc_slots:\r\n  $text[1] += '<br>1,000스파크가 필요하다.'\r\n elseif $jo9_rc_offer = 'friren':\r\n  $text[1] += '<br>노예 자리를 비우고 오면 인수증을 쓸 수 있다.'\r\n end\r\n $jo9_rc_next += '<a href=\"EXEC: gt ''jo9_unique_recruitment'', ''later'', ''' + $jo9_rc_offer + '''\"><font color=\"#7B1FA2\">다음에 결정한다</font></a>'\r\nend\r\n$text[1] += '<br><br>' + $jo9_rc_next\r\ngt 'interaction_screen_city'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "actions": []
+    }
+  ],
+  "edits": [
+    {
+      "location": "$city_random_event",
+      "field": "body",
+      "old": "IF city_form = 117 and event_met['doagirls'] = 0 and city_random_event[3] = 0 and slave_state = CONST_INT['no_slave'] and assistant_state = 0 and master_cha > 2 and master_fighter > 2 and master_domination > 3 and brand_reputation > 2 and faction_fame['RedLight'] > 2:\r\n event_met['doagirls'] = 1\r\n city_random_event[3] = 1\r\n interaction_city = 796\r\n gt 'interaction_city'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n! Legacy automatic offer 796 moved to the new recruitment route.\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "$city_random_event",
+      "field": "body",
+      "old": "IF interaction_city = 62 and event_met['friren'] = 0 and city_random_event[9] = 0 and slave_state = CONST_INT['no_slave']:\r\n event_met['friren'] = 1\r\n city_random_event[9] = 1\r\n interaction_city = 999\r\n gt 'interaction_city'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n! Legacy automatic offer 999 moved to the new recruitment route.\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "$city_random_event",
+      "field": "body",
+      "old": "IF interaction_city = 62 and event_met['sense'] = 0 and city_random_event[12] = 0 and slave_state = CONST_INT['no_slave']:\r\n event_met['sense'] = 1\r\n city_random_event[12] = 1\r\n interaction_city = 997\r\n gt 'interaction_city'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n! Legacy automatic offer 997 moved to the new recruitment route.\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "#npc_base",
+      "field": "body",
+      "old": "IF interaction_city = 796:\r\n $place = 'redlight_street_rental'\r\n $return_lock  = 'shop_general'\r\n txt_count = arrsize('$doagirls_met') - 1\r\n $special_image[2] = 'characters\\doagirls_meeting.png'\r\n $special_image[3] = 'characters\\doagirls_meeting.png'\r\n copyarr '$text', '$doagirls_met'\r\n copyarr '$display_options', '$doagirls_options'\r\n $special_action[4] = {$picture_type = 'pic_png'\r\n $special_bg = 'characters\\doagirls_meeting'\r\n }\r\n event_met['doagirls'] = 1\r\n city_random_event[3] = 1\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n! Legacy event 796 must not award actors during database refresh.\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "#npc_base",
+      "field": "body",
+      "old": "IF interaction_city = 7961:\r\n $place = 'redlight_street_rental'\r\n $return_lock  = 'menu_form'\r\n txt_count = arrsize('$doagirls_branded') - 1\r\n slave_type = 946\r\n slave['brand'] = 0\r\n tattoo_brand = slave['brand']\r\n assistant_type = 945\r\n gs 'get_special_slave'\r\n gs '$slave_price'\r\n gs 'get_special_assistant'\r\n slave['pregnant'] = 1\r\n slave['fertility'] = 0\r\n slave[\"pregnant_revealed\"] = 1\r\n event_met['doagirls'] = 1\r\n city_random_event[3] = 1\r\n gs '$newloc'\r\n copyarr '$text', '$doagirls_branded'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n! Legacy event 7961 must not award actors during database refresh.\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "interaction_city",
+      "field": "body",
+      "old": "IF interaction_city = 7961:\r\n $place = 'redlight_street_rental'\r\n $return_lock  = 'menu_form'\r\n txt_count = arrsize('$doagirls_branded') - 1\r\n special_stock = 2582\r\n slave['brand'] = 0\r\n tattoo_brand = slave['brand']\r\n assistant_type = 2581\r\n gs 'generate_stock'\r\n gs 'stock_to_slave_nogt'\r\n !gs 'get_demo_slave'\r\n gs '$slave_price' \r\n! gs 'get_special_slave'\r\n! gs '$slave_price'\r\n gs 'get_special_assistant_quest'\r\n slave['pregnant'] = 1\r\n slave['fertility'] = 0\r\n slave[\"pregnant_revealed\"] = 1\r\n event_met['doagirls'] = 1\r\n city_random_event[3] = 1\r\n gs '$newloc'\r\n copyarr '$text', '$doagirls_branded'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nIF interaction_city = 7961:\r\n if func('jo9_unique_recruitment', 'ready', 'pair') = 1: gt 'jo9_unique_recruitment', 'offer', 'pair'\r\n gt 'menu_form'\r\nEND\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "interaction_city",
+      "field": "body",
+      "old": "IF interaction_city = 998:\r\n $place = 'edge_patrol'\r\n $return_lock  = 'menu_form'\r\n txt_count = arrsize('$friren_branded') - 1\r\n special_stock = 2623\r\n slave['brand'] = 0\r\n tattoo_brand = slave['brand']\r\n! gs 'get_demo_slave'\r\n !gs '$slave_price'\r\n gs 'generate_stock'\r\n gs 'stock_to_slave_nogt'\r\n !gs 'get_demo_slave'\r\n gs '$slave_price'\r\n event_met['friren'] = 1\r\n city_random_event[9] = 1\r\n gs '$newloc'\r\n copyarr '$text', '$friren_branded'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nIF interaction_city = 998:\r\n if func('jo9_unique_recruitment', 'ready', 'friren') = 1: gt 'jo9_unique_recruitment', 'offer', 'friren'\r\n gt 'menu_form'\r\nEND\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "interaction_city",
+      "field": "body",
+      "old": "IF interaction_city = 996:\r\n $place = 'edge_patrol'\r\n $return_lock  = 'menu_form'\r\n txt_count = arrsize('$sense_branded') - 1\r\n special_stock = 2622\r\n slave['brand'] = 0\r\n tattoo_brand = slave['brand']\r\n! gs 'get_demo_slave'\r\n !gs '$slave_price'\r\n gs 'generate_stock'\r\n gs 'stock_to_slave_nogt'\r\n !gs 'get_demo_slave'\r\n gs '$slave_price'\r\n event_met['sense'] = 1\r\n city_random_event[12] = 1\r\n gs '$newloc'\r\n copyarr '$text', '$sense_branded'\r\nEND",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nIF interaction_city = 996:\r\n if func('jo9_unique_recruitment', 'ready', 'sense') = 1: gt 'jo9_unique_recruitment', 'offer', 'sense'\r\n gt 'menu_form'\r\nEND\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "city_menu_form",
+      "field": "body",
+      "old": "is_home = 0",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nlocal jo9_rc_left_home = is_home\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201\r\nis_home = 0",
+      "count": 1
+    },
+    {
+      "location": "city_menu_form",
+      "field": "body",
+      "old": "gs '$city_random_event'",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nif jo9_rc_left_home = 1 and func('jo9_unique_recruitment', 'ready', 'sense') = 1: gt 'jo9_unique_recruitment', 'offer', 'sense'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201\r\ngs '$city_random_event'",
+      "count": 1
+    },
+    {
+      "location": "interaction_city",
+      "field": "body",
+      "old": "!smuggler den\r\nif interaction_city = 62:",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\nif interaction_city = 62 and func('jo9_unique_recruitment', 'ready', 'friren') = 1: gt 'jo9_unique_recruitment', 'offer', 'friren'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201\r\n!smuggler den\r\nif interaction_city = 62:",
+      "count": 1
+    },
+    {
+      "location": "interaction_city",
+      "field": "body",
+      "old": "IF interaction_city = 8994:\r\n! JO9 MOD START CRUEL_MERCY_RULES_20261101\r\n if safari.slave ! -1: exit\r\n! JO9 MOD END CRUEL_MERCY_RULES_20261101\r\n npc = 0\r\n $npc_id = ''\r\n $place = 'safari_itog'\r\n $return_lock  = 'shop_general'\r\n copyarr '$display_options', '$safari_options'\r\n txt_count = 1\r\n safari.slave = 0\r\n! JO9 MOD START CRUEL_MERCY_RULES_20261101\r\n gs 'jo9_cruel_mercy_apply', 2",
+      "new": "IF interaction_city = 8994:\r\n! JO9 MOD START CRUEL_MERCY_RULES_20261101\r\n if safari.slave ! -1: exit\r\n! JO9 MOD END CRUEL_MERCY_RULES_20261101\r\n npc = 0\r\n $npc_id = ''\r\n $place = 'safari_itog'\r\n $return_lock  = 'shop_general'\r\n copyarr '$display_options', '$safari_options'\r\n txt_count = 1\r\n safari.slave = 0\r\n! JO9 MOD START CRUEL_MERCY_RULES_20261101\r\n gs 'jo9_cruel_mercy_apply', 2\r\n! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n gs 'jo9_unique_recruitment', 'safari_spared'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "interaction_result_city",
+      "field": "body",
+      "old": "\t\tdynamic $do_service",
+      "new": "\t\tdynamic $do_service\r\n! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n  if interaction_city = 102025 and $place = 'erosalon': gs 'jo9_unique_recruitment', 'group_paid'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "interaction_city",
+      "field": "body",
+      "old": "if hero_choice < 100: \r\n\tIF interaction_city = 10202:\r\n\t $place = 'erosalon'",
+      "new": "if hero_choice < 100: \r\n\tIF interaction_city = 10202:\r\n\t $place = 'erosalon'\r\n! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n  if func('jo9_unique_recruitment', 'ready', 'pair') = 1: gt 'jo9_unique_recruitment', 'offer', 'pair'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": "if jo9_bf_choice = 2 and jo9_fate['mode'] ! 2: exit",
+      "new": "if jo9_bf_choice = 2 and jo9_fate['mode'] ! 2 and func('jo9_unique_recruitment', 'knight_mercy') = 0: exit",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": " jo9_fate['choice'] = jo9_bf_choice",
+      "new": " jo9_fate['choice'] = jo9_bf_choice\r\n! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n if jo9_bf_choice = 2 and jo9_fate['mode'] = 1: gs 'jo9_unique_recruitment', 'knight_spared'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": "  if jo9_fate_enemy[jo9_bf_i] > 0:\r\n   if jo9_bf_choice = 1:",
+      "new": "  if jo9_fate_enemy[jo9_bf_i] > 0:\r\n   if jo9_bf_choice = 2 and jo9_fate['mode'] = 1:\r\n    jo9_fate_enemy[jo9_bf_i] = 0\r\n   else\r\n    if jo9_bf_choice = 1:",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": "   тр += 1\r\n   jo9_fate_enemy[jo9_bf_i] = 0",
+      "new": "   тр += 1\r\n   jo9_fate_enemy[jo9_bf_i] = 0\r\n   end",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": " if jo9_fate['mode'] = 2:\r\n  $jo9_bf_execute = '가차 없이 상대를 처형한다'\r\n  $jo9_bf_spare = '죽일 필요까지는 없다. 상대를 살려준다'",
+      "new": " if jo9_fate['mode'] = 2 or func('jo9_unique_recruitment', 'knight_mercy'):\r\n  $jo9_bf_execute = '가차 없이 상대를 처형한다'\r\n  $jo9_bf_spare = '죽일 필요까지는 없다. 상대를 살려준다'",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": " if jo9_fate['mode'] = 2:\r\n  $jo9_fate['choices'] += '<a class=\"jo9-battle-fate-spare\" href=\"EXEC: gt ''jo9_battle_fate'', ''apply'', 2\">[' + $jo9_bf_spare + ']</a>'",
+      "new": " if jo9_fate['mode'] = 2 or func('jo9_unique_recruitment', 'knight_mercy'):\r\n  $jo9_fate['choices'] += '<a class=\"jo9-battle-fate-spare\" href=\"EXEC: gt ''jo9_battle_fate'', ''apply'', 2\">[' + $jo9_bf_spare + ']</a>'",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": " if jo9_fate['phase'] = 1 and $place = 'colosseum' and colosseum_fight > 0:",
+      "new": " if jo9_fate['phase'] = 1 and (($place = 'colosseum' and colosseum_fight > 0) or func('jo9_unique_recruitment', 'knight_mercy')):",
+      "count": 1
+    },
+    {
+      "location": "jo9_battle_fate",
+      "field": "body",
+      "old": "  local $jo9_bf_choices = '<div class=\"jo9-battle-fate-choices\" id=\"jo9_fate_choices\"><div class=\"jo9-battle-fate-row\"><span class=\"jo9-battle-fate-message\">' + $jo9_bf_message + '</span></div><div class=\"jo9-battle-fate-row\"></div></div>'",
+      "new": "! JO9 MOD START UNIQUE_RECRUITMENT_20261201\r\n  if jo9_fate['choice'] = 2 and jo9_fate['mode'] = 1: $jo9_bf_message = '살려 준 순찰대가 안개 속으로 도망쳤다.'\r\n  if jo9_fate['receipt'] = 1: $jo9_bf_message += '<br>그들이 떨어뜨린 노예 인수증(무기명)을 주웠다.'\r\n! JO9 MOD END UNIQUE_RECRUITMENT_20261201\r\n  local $jo9_bf_choices = '<div class=\"jo9-battle-fate-choices\" id=\"jo9_fate_choices\"><div class=\"jo9-battle-fate-row\"><span class=\"jo9-battle-fate-message\">' + $jo9_bf_message + '</span></div><div class=\"jo9-battle-fate-row\"></div></div>'",
+      "count": 1
+    }
+  ]
+}

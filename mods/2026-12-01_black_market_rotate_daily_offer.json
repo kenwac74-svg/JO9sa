@@ -1,0 +1,23 @@
+{
+  "id": "2026-12-01_black_market_rotate_daily_offer",
+  "description": "암시장 일일 추첨 시 직전 진열 상품 제외",
+  "target": "game\\jack.qsp",
+  "before_sha256": "725B9611CE3DDFFC44ED0F87FDC7568E3AA8A0C345445E108E49F9DF50CE75CF",
+  "after_sha256": "67C8CDE1CE0A949DD90DE04E137B3B3AED48390BD41BB1BC850BEB18AFD119A9",
+  "edits": [
+    {
+      "location": "black_market_get_comm_slave",
+      "field": "body",
+      "old": " if jo9_bm_day ! day + 1:\r\n  local jo9_bm_candidate, jo9_bm_count, jo9_bm_pool\r\n  jo9_bm_day = day + 1\r\n  jo9_bm_offer = 0",
+      "new": " if jo9_bm_day ! day + 1:\r\n  local jo9_bm_candidate, jo9_bm_count, jo9_bm_pool\r\n  jo9_bm_day = day + 1\r\n  ! JO9 MOD START BLACK_MARKET_ROTATE_DAILY_OFFER_20261201\r\n  local jo9_bm_previous = jo9_bm_offer\r\n  jo9_bm_offer = 0\r\n  ! JO9 MOD END BLACK_MARKET_ROTATE_DAILY_OFFER_20261201",
+      "count": 1
+    },
+    {
+      "location": "black_market_get_comm_slave",
+      "field": "body",
+      "old": "  if jo9_bm_count > 0: jo9_bm_offer = jo9_bm_pool[rand(0, jo9_bm_count - 1)]",
+      "new": "  ! JO9 MOD START BLACK_MARKET_ROTATE_DAILY_OFFER_20261201\r\n  if jo9_bm_count > 1 and jo9_bm_previous > 0:\r\n   local jo9_bm_previous_index = arrpos('jo9_bm_pool', jo9_bm_previous)\r\n   if jo9_bm_previous_index >= 0:\r\n    jo9_bm_count -= 1\r\n    jo9_bm_pool[jo9_bm_previous_index] = jo9_bm_pool[jo9_bm_count]\r\n   end\r\n  end\r\n  ! JO9 MOD END BLACK_MARKET_ROTATE_DAILY_OFFER_20261201\r\n  if jo9_bm_count > 0: jo9_bm_offer = jo9_bm_pool[rand(0, jo9_bm_count - 1)]",
+      "count": 1
+    }
+  ]
+}
